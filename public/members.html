@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Members</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/index.html">Home</a>
+            <div>
+                <a class="btn btn-outline-warning btn-sm me-2" href="/profile">Profile</a>
+                <button onclick="logout()" class="btn btn-danger btn-sm">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="card shadow">
+            <div class="card-body">
+                <h2>Members Area</h2>
+                <p id="user"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function load() {
+            const res = await fetch('/api/user');
+
+            if (!res.ok) {
+                window.location.href = '/login.html';
+                return;
+            }
+
+            const data = await res.json();
+            document.getElementById('user').innerText =
+                `Welcome ${data.user.username}`;
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.href = '/index.html';
+        }
+
+        load();
+    </script>
+
+</body>
+
+</html>
