@@ -1,0 +1,28 @@
+const sqlite3 = require('sqlite3').verbose();
+const bcrypt = require('bcrypt');
+
+const db = new sqlite3.Database('./database.db');
+
+async function seedUsers() {
+
+    const adminHash = await bcrypt.hash('admin123', 10);
+    const memberHash = await bcrypt.hash('member123', 10);
+
+    db.run(`
+        INSERT OR IGNORE INTO users
+        (username, password_hash, role)
+        VALUES (?, ?, ?)
+    `, ['admin', adminHash, 'admin']);
+
+    db.run(`
+        INSERT OR IGNORE INTO users
+        (username, password_hash, role)
+        VALUES (?, ?, ?)
+    `, ['member', memberHash, 'member']);
+
+    console.log('Admin and Member users added');
+
+    db.close();
+}
+
+seedUsers();

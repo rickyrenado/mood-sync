@@ -1,0 +1,284 @@
+const express = require('express');
+const sqlite3 = require('sqlite3').verbose();
+const bcrypt = require('bcrypt');
+const session = require('express-session');
+const path = require('path');
+
+const app = express();
+
+
+
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static('public'));
+
+app.use(session({
+    secret: 'sit774-secret-key',
+    resave: false,
+    saveUninitialized: false
+}));
+
+
+const db = new sqlite3.Database('./database.db', (err) => {
+
+    if (err) {
+        console.log(err.message);
+    } else {
+        console.log('Connected to database');
+    }
+});
+
+
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL
+)
+`, (err) => {
+
+    if (err) {
+        console.log(err.message);
+    } else {
+        console.log('Users table ready');
+    }
+});
+
+
+function requireLogin(req, res, next) {
+
+    if (!req.session.user) {
+        return res.send('Authentication Required');
+    }
+
+    next();
+}
+
+
+
+function requireAdmin(req, res, next) {
+
+    if (req.session.user.role !== 'admin') {
+        return res.send('Access Denied');
+    }
+
+    next();
+}
+
+
+
+app.get('/', (req, res) => {
+
+    res.sendFile(
+        path.join(__dirname, 'public/index.html')
+    );
+});
+
+
+
+app.post('/login', (req, res) => {
+
+    const { username, password } = req.body;
+
+    db.get(
+        `SELECT * FROM users WHERE username = ?`,
+        [username],
+        async (err, user) => {
+
+            if (err) {
+                return res.send('Database Error');
+            }
+
+            if (!user) {
+                return res.send('User Not Found');
+            }
+
+            const match = await bcrypt.compare(
+                password,
+                user.password_hash
+            );
+
+            if (match) {
+
+                // SAVE SESSION
+                req.session.user = {
+                    id: user.id,
+                    username: user.username,
+                    role: user.role
+                };
+
+                console.log(req.session.user);
+
+                req.session.save(() => {
+
+                    res.send(`
+                        <h1>Login Successful</h1>
+                        <h3>Welcome ${user.username}</h3>
+
+                        <a href="/members">
+                            Members Page
+                        </a>
+
+                        <br><br>
+
+                        <a href="/profile">
+                            Profile Page
+                        </a>
+
+                        <br><br>
+
+                        <a href="/logout">
+                            Logout
+                        </a>
+                    `);
+                });
+            }
+            else {
+
+                res.send('Invalid Password');
+            }
+        }
+    );
+});
+
+
+
+app.post('/register', async (req, res) => {
+
+    const { username, password } = req.body;
+
+    db.get(
+        `SELECT * FROM users WHERE username = ?`,
+        [username],
+        async (err, user) => {
+
+            if (user) {
+                return res.send('Username Already Exists');
+            }
+
+            const hashedPassword = await bcrypt.hash(password, 10);
+
+            db.run(`
+                INSERT INTO users
+                (username, password_hash, role)
+                VALUES (?, ?, ?)
+            `, [username, hashedPassword, 'member'], (err) => {
+
+                if (err) {
+                    return res.send('Registration Failed');
+                }
+
+                res.send(`
+                    <h1>Registration Successful</h1>
+
+                    <a href="/login.html">
+                        Login Here
+                    </a>
+                `);
+            });
+        }
+    );
+});
+
+
+app.get('/members',
+    requireLogin,
+    (req, res) => {
+
+        res.send(`
+            <h1>Members Page</h1>
+
+            <h3>
+                Welcome ${req.session.user.username}
+            </h3>
+
+            <p>
+                Only logged in users can access this page.
+            </p>
+
+            <a href="/">
+                Home
+            </a>
+
+            <br><br>
+
+            <a href="/logout">
+                Logout
+            </a>
+        `);
+    }
+);
+
+
+app.get('/profile',
+    requireLogin,
+    requireAdmin,
+    (req, res) => {
+
+        res.send(`
+            <h1>Admin Profile Page</h1>
+
+            <h3>
+                Welcome Admin ${req.session.user.username}
+            </h3>
+
+            <p>
+                Only admins can access this page.
+            </p>
+
+            <a href="/">
+                Home
+            </a>
+
+            <br><br>
+
+            <a href="/logout">
+                Logout
+            </a>
+        `);
+    }
+);
+
+
+
+app.get('/logout', (req, res) => {
+
+    req.session.destroy(() => {
+
+        res.send(`
+            <h1>Logged Out Successfully</h1>
+
+            <a href="/">
+                Return Home
+            </a>
+        `);
+    });
+});
+
+
+app.get('/events',
+    requireLogin,
+    (req, res) => {
+
+        res.send(`
+            <h1>Events Page</h1>
+
+            <p>
+                Only logged in members can access this page.
+            </p>
+        `);
+    }
+);
+
+
+const PORT = 3000;
+
+app.listen(PORT, () => {
+
+    console.log(`
+Server running on:
+
+http://localhost:${PORT}
+`);
+});

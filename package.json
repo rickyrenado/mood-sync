@@ -13,9 +13,12 @@
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "ejs": "^5.0.2",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
-    "morgan": "^1.10.1"
+    "morgan": "^1.10.1",
+    "session": "^0.1.0",
+    "sqlite3": "^6.0.1"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"

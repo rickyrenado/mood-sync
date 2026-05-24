@@ -1,34 +1,274 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Home</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoodSync - AI Mood Music Recommendation</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#121212;
+color:white;
+text-align:center;
+}
+
+header{
+background:#1db954;
+padding:25px;
+}
+
+button{
+padding:12px 18px;
+margin:8px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-size:16px;
+background:#282828;
+color:white;
+}
+
+button:hover{
+background:#333;
+}
+
+.card{
+background:#1f1f1f;
+width:320px;
+margin:15px auto;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 10px rgba(0,0,0,0.3);
+}
+
+.save-btn{
+background:#1db954;
+margin-top:10px;
+}
+
+.dashboard{
+margin-top:30px;
+padding:20px;
+background:#181818;
+}
+
+.weather-box{
+margin-top:20px;
+font-size:20px;
+color:#ffd369;
+}
+
+.recent{
+margin-top:20px;
+font-size:20px;
+}
+
+.daily-box{
+margin-top:20px;
+font-size:20px;
+color:#7ee787;
+}
+</style>
 </head>
+<body>
 
-<body class="bg-light">
+<header>
+<h1>🎵 MoodSync</h1>
+<p>AI Mood-Based Music Recommendation Website</p>
+</header>
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <div class="container">
-            <a class="navbar-brand" href="/index.html">Home</a>
-            <div>
-                <a class="btn btn-outline-light btn-sm me-2" href="/login.html">Login</a>
-                <a class="btn btn-outline-light btn-sm me-2" href="/register.html">Register</a>
-                <a class="btn btn-outline-light btn-sm me-2" href="/contact.html">Contact</a>
-                <a class="btn btn-outline-light btn-sm me-2" href="/members">Members</a>
-                <a class="btn btn-outline-warning btn-sm" href="/profile">Profile</a>
-            </div>
-        </div>
-    </nav>
+<h2>How are you feeling today?</h2>
 
-    <div class="container mt-5">
-        <div class="p-4 bg-white shadow rounded">
-            <h1>Welcome</h1>
-            <p>This is the public home page.</p>
-        </div>
-    </div>
+<div>
+<button onclick="showPlaylist('happy')">😊 Happy</button>
+<button onclick="showPlaylist('relaxed')">😌 Relaxed</button>
+<button onclick="showPlaylist('focused')">📚 Focused</button>
+<button onclick="showPlaylist('sad')">😢 Sad</button>
+<button onclick="showPlaylist('energetic')">⚡ Energetic</button>
+<button onclick="showPlaylist('sleepy')">🌙 Sleepy</button>
+</div>
+
+<h2>Select Activity</h2>
+
+<div>
+<button onclick="showActivityPlaylist('study')">📚 Study</button>
+<button onclick="showActivityPlaylist('gym')">🏋️ Gym</button>
+<button onclick="showActivityPlaylist('travel')">🚗 Travel</button>
+<button onclick="showActivityPlaylist('sleep')">😴 Sleep</button>
+</div>
+
+<div class="daily-box" id="dailyRecommendation"></div>
+
+<div class="weather-box" id="weatherBox"></div>
+
+<div class="recent" id="recentMood"></div>
+
+<div id="playlistArea"></div>
+
+<audio id="audioPlayer" controls style="margin-top:20px; width:300px;"></audio>
+
+<div class="dashboard">
+<h2>📊 Listening Analytics Dashboard</h2>
+<p>Total Mood Selections: <span id="totalCount">0</span></p>
+<p>Favourite Playlists Saved: <span id="favCount">0</span></p>
+<p>Last Mood Selected: <span id="lastMood">None</span></p>
+</div>
+
+<script>
+const playlists = {
+  happy: {
+    songs: [
+      { title: "Happy Hits", audio: "music/happy1.mp3" },
+      { title: "Good Vibes Only", audio: "music/happy2.mp3" },
+      { title: "Summer Energy", audio: "music/happy3.mp3" }
+    ]
+  },
+
+  relaxed: {
+    songs: [
+      { title: "Lofi Chill", audio: "music/relaxed1.mp3" },
+      { title: "Peaceful Piano", audio: "music/relaxed2.mp3" },
+      { title: "Evening Relaxation", audio: "music/relaxed3.mp3" }
+    ]
+  },
+
+  focused: {
+    songs: [
+      { title: "Deep Focus", audio: "music/focused1.mp3" },
+      { title: "Coding Beats", audio: "music/focused2.mp3" },
+      { title: "Study Session", audio: "music/focused3.mp3" }
+    ]
+  },
+
+  sad: {
+    songs: [
+      { title: "Rainy Day Acoustic", audio: "music/sad1.mp3" },
+      { title: "Emotional Vibes", audio: "music/sad2.mp3" },
+      { title: "Soft Acoustic", audio: "music/sad3.mp3" }
+    ]
+  },
+
+  energetic: {
+    songs: [
+      { title: "Workout Boost", audio: "music/energetic1.mp3" },
+      { title: "Power Gym Mix", audio: "music/energetic2.mp3" },
+      { title: "Running Playlist", audio: "music/energetic3.mp3" }
+    ]
+  },
+
+  sleepy: {
+    songs: [
+      { title: "Sleep Sounds", audio: "music/sleepy1.mp3" },
+      { title: "Ambient Dreams", audio: "music/sleepy2.mp3" },
+      { title: "Night Calm", audio: "music/sleepy3.mp3" }
+    ]
+  }
+};
+const activities = {
+study:["Deep Focus","Coding Beats","Study Session"],
+gym:["Workout Boost","Power Gym","Fitness Energy"],
+travel:["Road Trip Mix","Travel Vibes","Adventure Playlist"],
+sleep:["Sleep Sounds","Ambient Dreams","Night Calm"]
+};
+
+let totalSelections = 0;
+let favCount = 0;
+
+function showPlaylist(mood){
+
+  totalSelections++;
+
+  document.getElementById("totalCount").innerText = totalSelections;
+  document.getElementById("lastMood").innerText = mood;
+  document.getElementById("recentMood").innerHTML =
+  "Recently Selected Mood: <b>" + mood.toUpperCase() + "</b>";
+
+  const playlistArea = document.getElementById("playlistArea");
+
+  let output =
+  "<h2>" + mood.toUpperCase() + " PLAYLISTS</h2>";
+
+  playlists[mood].songs.forEach(song => {
+    output +=
+    "<div class='card'>" +
+    "<h3>" + song.title + "</h3>" +
+    "<button class='save-btn' onclick=\"playSong('" + song.audio + "')\">▶ Play Song</button>" +
+    "<br><br>" +
+    "<button class='save-btn' onclick='saveFavourite()'>❤️ Save Playlist</button>" +
+    "</div>";
+  });
+
+  playlistArea.innerHTML = output;
+
+  showWeatherRecommendation();
+}
+function playSong(songPath){
+  const audioPlayer = document.getElementById("audioPlayer");
+  audioPlayer.src = songPath;
+  audioPlayer.play();
+}
+function showActivityPlaylist(activity){
+
+let output =
+"<h2>" + activity.toUpperCase() + " PLAYLISTS</h2>";
+
+for(let i=0;i<activities[activity].length;i++){
+output +=
+"<div class='card'>" +
+"<h3>" + activities[activity][i] + "</h3>" +
+"<button class='save-btn' onclick='saveFavourite()'>❤️ Save Playlist</button>" +
+"</div>";
+}
+
+document.getElementById("playlistArea").innerHTML =
+output;
+}
+
+function saveFavourite(){
+favCount++;
+
+document.getElementById("favCount").innerText =
+favCount;
+}
+
+function showWeatherRecommendation(){
+
+const suggestions = [
+"☀️ Sunny Weather Suggestion: Summer Chill Playlist",
+"🌧 Rainy Weather Suggestion: Soft Acoustic Playlist",
+"☁️ Cloudy Weather Suggestion: Calm Evening Mix"
+];
+
+const random =
+suggestions[Math.floor(Math.random()*suggestions.length)];
+
+document.getElementById("weatherBox").innerText =
+random;
+}
+
+function showDailyRecommendation(){
+
+const daily = [
+"🎧 Daily Pick: Lofi Chill Playlist",
+"🎧 Daily Pick: Deep Focus Mix",
+"🎧 Daily Pick: Happy Hits Playlist",
+"🎧 Daily Pick: Summer Energy Mix"
+];
+
+const pick =
+daily[Math.floor(Math.random()*daily.length)];
+
+document.getElementById("dailyRecommendation").innerText =
+pick;
+}
+
+window.onload = function(){
+showWeatherRecommendation();
+showDailyRecommendation();
+}
+</script>
 
 </body>
-
 </html>
